@@ -41,7 +41,9 @@ import {
     CommandLineIcon,
     EyeSlashIcon,
     SparklesIcon,
-    LockClosedIcon
+    LockClosedIcon,
+    PencilSquareIcon,
+    MagnifyingGlassIcon
 } from '@heroicons/vue/24/outline';
 
 import {
@@ -114,7 +116,9 @@ const iconComponents = {
     'CommandLineIcon': { outline: CommandLineIcon, solid: CommandLineIcon },
     'SparklesIcon': { outline: SparklesIcon, solid: SparklesIcon },
     'CheckBadgeIcon': { outline: CheckBadgeIconSolid, solid: CheckBadgeIconSolid },
-    'LockClosedIcon': { outline: LockClosedIcon, solid: LockClosedIcon }
+    'LockClosedIcon': { outline: LockClosedIcon, solid: LockClosedIcon },
+    'PencilSquareIcon': { outline: PencilSquareIcon, solid: PencilSquareIcon },
+    'MagnifyingGlassIcon': { outline: MagnifyingGlassIcon, solid: MagnifyingGlassIcon }
 };
 
 const iconComponent = computed(() => {
