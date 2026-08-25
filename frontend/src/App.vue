@@ -93,8 +93,9 @@ const { form, workflowParams, errors, defaultParams, default_workflows, queue_co
 
 const { currentLang, t, setLanguage, loadI18n } = i18n;
 
-const { glossaryData, glossaryCount, glossaryModalRef, handleGlossaryFiles, clearGlossary,
-        openGlossaryModal, downloadGlossaryTemplate } = glossary;
+const { glossaryData, glossaryCount, filteredEntries, filterKeyword, lastError, glossaryModalRef,
+        addGlossaryEntry, updateGlossaryEntry, deleteGlossaryEntry, exportGlossaryCsv, clearGlossaryError,
+        handleGlossaryFiles, clearGlossary, openGlossaryModal, downloadGlossaryTemplate } = glossary;
 
 const { tasks, hasPendingTasks, createNewTask, removeTask, clearAllTasks,
         handleTaskFileSelect, handleTaskFileDrop, triggerFileInput, selectTaskWorkflow,
@@ -135,6 +136,9 @@ provide('webSkipValidation', webSkipValidation);
 provide('envForceOverride', envForceOverride);
 provide('glossaryData', glossaryData);
 provide('glossaryCount', glossaryCount);
+provide('filteredEntries', filteredEntries);
+provide('filterKeyword', filterKeyword);
+provide('lastError', lastError);
 provide('tasks', tasks);
 provide('hasPendingTasks', hasPendingTasks);
 provide('previewMode', previewMode);
@@ -153,6 +157,11 @@ provide('handleGlossaryFiles', handleGlossaryFiles);
 provide('clearGlossary', clearGlossary);
 provide('openGlossaryModal', openGlossaryModal);
 provide('downloadGlossaryTemplate', downloadGlossaryTemplate);
+provide('addGlossaryEntry', addGlossaryEntry);
+provide('updateGlossaryEntry', updateGlossaryEntry);
+provide('deleteGlossaryEntry', deleteGlossaryEntry);
+provide('exportGlossaryCsv', exportGlossaryCsv);
+provide('clearGlossaryError', clearGlossaryError);
 provide('exportConfig', exportConfig);
 provide('importConfig', importConfig);
 provide('setPreviewMode', setPreviewMode);
