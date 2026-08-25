@@ -1,0 +1,21 @@
+services:
+  app:
+    build: .
+    container_name: docutranslate-app
+    restart: unless-stopped
+    ports:
+      # 宿主机端口按 GSB0825 约定：8025
+      - "8025:8010"
+    environment:
+      DOCUTRANSLATE_PORT: 8010
+    # 可选：复制 .env.example 为 .env 后取消下一行注释，可预置 API Key 等配置
+    # env_file:
+    #   - .env
+    volumes:
+      - ./output:/app/output
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge

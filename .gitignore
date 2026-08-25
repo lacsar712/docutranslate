@@ -1,0 +1,62 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+htmlcov/
+.coverage
+.pytest_cache/
+*.pyc
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE / editor
+.idea/
+.vscode/
+.claude/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Vite / frontend
+frontend/node_modules/
+frontend/dist/
+.vite/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Runtime / local outputs
+output/
+docutranslate/output/
+*.log
+logs/
+
+# Tests (local only)
+tests/
+tests/resource/
+tests/test_data/
+examples/
+check/
+
+# Packaging / release artifacts
+*.spec
+*.exe
+*.dmg
+*.app
+DocuTranslate.icns
+DocuTranslate.ico
+
+# Misc
+更新日志.txt
+*.bak
+*.tmp
+.github/

@@ -1,0 +1,42 @@
+# Git
+.git
+.gitignore
+.gitattributes
+.github
+
+# Python
+.venv
+__pycache__
+*.py[cod]
+*.so
+*.egg-info
+*.egg
+dist
+build
+htmlcov
+.pytest_cache
+.coverage
+
+# Frontend source (运行使用已构建的 static)
+frontend
+frontend/node_modules
+
+# IDE
+.idea
+.vscode
+.claude
+
+# Testing & docs artifacts
+tests
+examples
+check
+images
+*.spec
+DocuTranslate.*
+*.bak
+*.tmp
+
+# Env & local
+.env
+output
+*.log
