@@ -94,7 +94,7 @@ const { form, workflowParams, errors, defaultParams, default_workflows, queue_co
 const { currentLang, t, setLanguage, loadI18n } = i18n;
 
 const { glossaryData, glossaryCount, glossaryModalRef, handleGlossaryFiles, clearGlossary,
-        openGlossaryModal, downloadGlossaryTemplate } = glossary;
+        openGlossaryModal, downloadGlossaryTemplate, upsertTerm, deleteTerm, exportGlossaryCsv } = glossary;
 
 const { tasks, hasPendingTasks, createNewTask, removeTask, clearAllTasks,
         handleTaskFileSelect, handleTaskFileDrop, triggerFileInput, selectTaskWorkflow,
@@ -153,6 +153,9 @@ provide('handleGlossaryFiles', handleGlossaryFiles);
 provide('clearGlossary', clearGlossary);
 provide('openGlossaryModal', openGlossaryModal);
 provide('downloadGlossaryTemplate', downloadGlossaryTemplate);
+provide('upsertTerm', upsertTerm);
+provide('deleteTerm', deleteTerm);
+provide('exportGlossaryCsv', exportGlossaryCsv);
 provide('exportConfig', exportConfig);
 provide('importConfig', importConfig);
 provide('setPreviewMode', setPreviewMode);

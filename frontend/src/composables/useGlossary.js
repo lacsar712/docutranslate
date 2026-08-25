@@ -90,6 +90,63 @@ export function useGlossary() {
 
     const glossaryCount = computed(() => Object.keys(glossaryData.value).length);
 
+    // 查找与给定源术语「trim 后小写」相同的已有键（用于大小写不敏感判重）
+    const findExistingKey = (normalizedLower) => {
+        return Object.keys(glossaryData.value).find(
+            (k) => k.trim().toLowerCase() === normalizedLower
+        );
+    };
+
+    // 新增或更新一条术语。
+    // 规则：源术语 trim 后为空 -> 返回 { ok:false, error:'emptySrc' }；
+    //       译文 trim 后为空 -> 返回 { ok:false, error:'emptyDst' }；
+    //       同一源术语按「trim 后小写」判重，重复时以新译文覆盖旧译文（保留原有键）。
+    // 返回 { ok:true, updated:bool } 表示成功（updated 为 true 表示覆盖了已有条目）。
+    const upsertTerm = (src, dst) => {
+        const s = (src ?? '').toString().trim();
+        if (!s) return { ok: false, error: 'emptySrc' };
+        const d = (dst ?? '').toString().trim();
+        if (!d) return { ok: false, error: 'emptyDst' };
+
+        const existingKey = findExistingKey(s.toLowerCase());
+        const updated = existingKey !== undefined;
+        const next = { ...glossaryData.value };
+        if (updated) {
+            next[existingKey] = d; // 覆盖旧译文，保留原有键
+        } else {
+            next[s] = d;
+        }
+        glossaryData.value = next;
+        return { ok: true, updated };
+    };
+
+    // 删除一条术语
+    const deleteTerm = (src) => {
+        if (!(src in glossaryData.value)) return;
+        const next = { ...glossaryData.value };
+        delete next[src];
+        glossaryData.value = next;
+    };
+
+    // 导出当前术语表为 CSV（表头固定 src,dst，UTF-8 带 BOM 便于 Excel 打开）
+    const exportGlossaryCsv = () => {
+        const rows = Object.entries(glossaryData.value).map(([src, dst]) => ({ src, dst }));
+        if (rows.length === 0) return { ok: false, error: 'empty' };
+
+        const csv = Papa.unparse({ fields: ['src', 'dst'], data: rows });
+        // 前置 BOM，保证 Excel 以 UTF-8 正确解析中文
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'glossary.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        return { ok: true };
+    };
+
     const handleGlossaryFiles = async (e) => {
         const files = e.target.files;
         if (!files.length) return;
@@ -116,8 +173,9 @@ export function useGlossary() {
 
                 if (res.data) {
                     res.data.forEach(r => {
-                        if (r.src && r.dst) {
-                            glossaryData.value[r.src.trim()] = r.dst.trim();
+                        // 复用 upsertTerm 保证与手动新增一致的 trim/判重/覆盖规则
+                        if (r.src) {
+                            upsertTerm(r.src, r.dst);
                         }
                     });
                 }
@@ -148,6 +206,9 @@ export function useGlossary() {
         handleGlossaryFiles,
         clearGlossary,
         openGlossaryModal,
-        downloadGlossaryTemplate
+        downloadGlossaryTemplate,
+        upsertTerm,
+        deleteTerm,
+        exportGlossaryCsv
     };
 }
