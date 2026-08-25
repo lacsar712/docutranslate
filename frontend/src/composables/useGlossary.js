@@ -84,11 +84,82 @@ function decodeBuffer(buffer, encoding) {
     }
 }
 
+const GLOSSARY_EXPORT_FILENAME = 'glossary.csv';
+
 export function useGlossary() {
     const glossaryData = ref({});
     const glossaryModalRef = ref(null);
+    const glossaryKeyword = ref('');
 
     const glossaryCount = computed(() => Object.keys(glossaryData.value).length);
+
+    // 条目列表（按源术语排序，保证展示稳定）
+    const glossaryEntries = computed(() =>
+        Object.entries(glossaryData.value)
+            .map(([src, dst]) => ({ src, dst }))
+            .sort((a, b) => a.src.toLowerCase().localeCompare(b.src.toLowerCase()))
+    );
+
+    // 按源术语关键词过滤（不区分大小写）
+    const filteredGlossaryEntries = computed(() => {
+        const keyword = glossaryKeyword.value.trim().toLowerCase();
+        if (!keyword) return glossaryEntries.value;
+        return glossaryEntries.value.filter(entry => entry.src.toLowerCase().includes(keyword));
+    });
+
+    // 写入单条条目：源术语/译文 trim；译文为空拒绝写入；按 trim 后小写判重，重复时以新译文覆盖旧译文
+    // oldSrc 为编辑前的源术语（新增时传 null），用于改名场景移除旧键
+    const writeGlossaryEntry = (rawSrc, rawDst, oldSrc = null) => {
+        const src = rawSrc == null ? '' : String(rawSrc).trim();
+        const dst = rawDst == null ? '' : String(rawDst).trim();
+
+        if (!src) return { ok: false, error: 'glossarySrcRequired' };
+        if (!dst) return { ok: false, error: 'glossaryDstRequired' };
+
+        const lower = src.toLowerCase();
+        let overwritten = false;
+        const next = {};
+        for (const [key, value] of Object.entries(glossaryData.value)) {
+            if (oldSrc !== null && key === oldSrc) continue;
+            if (key.toLowerCase() === lower) {
+                overwritten = true;
+                continue;
+            }
+            next[key] = value;
+        }
+        next[src] = dst;
+        glossaryData.value = next;
+        return { ok: true, overwritten };
+    };
+
+    const upsertGlossaryEntry = (src, dst) => writeGlossaryEntry(src, dst, null);
+
+    const updateGlossaryEntry = (oldSrc, src, dst) => writeGlossaryEntry(src, dst, oldSrc);
+
+    const deleteGlossaryEntry = (src) => {
+        if (!Object.prototype.hasOwnProperty.call(glossaryData.value, src)) {
+            return { ok: false };
+        }
+        const next = { ...glossaryData.value };
+        delete next[src];
+        glossaryData.value = next;
+        return { ok: true };
+    };
+
+    // 导出当前术语表为 CSV：表头固定 src,dst，UTF-8 带 BOM（便于 Excel 打开）
+    const exportGlossaryCsv = () => {
+        const rows = glossaryEntries.value.map(({ src, dst }) => ({ src, dst }));
+        const csv = Papa.unparse(rows, { columns: ['src', 'dst'] });
+        const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = GLOSSARY_EXPORT_FILENAME;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    };
 
     const handleGlossaryFiles = async (e) => {
         const files = e.target.files;
@@ -116,8 +187,9 @@ export function useGlossary() {
 
                 if (res.data) {
                     res.data.forEach(r => {
-                        if (r.src && r.dst) {
-                            glossaryData.value[r.src.trim()] = r.dst.trim();
+                        if (r && r.src != null && r.dst != null) {
+                            // 复用统一写入逻辑：trim、空值校验、小写判重覆盖
+                            upsertGlossaryEntry(r.src, r.dst);
                         }
                     });
                 }
@@ -129,6 +201,7 @@ export function useGlossary() {
 
     const clearGlossary = () => {
         glossaryData.value = {};
+        glossaryKeyword.value = '';
     };
 
     const openGlossaryModal = () => {
@@ -145,6 +218,13 @@ export function useGlossary() {
         glossaryData,
         glossaryCount,
         glossaryModalRef,
+        glossaryKeyword,
+        glossaryEntries,
+        filteredGlossaryEntries,
+        upsertGlossaryEntry,
+        updateGlossaryEntry,
+        deleteGlossaryEntry,
+        exportGlossaryCsv,
         handleGlossaryFiles,
         clearGlossary,
         openGlossaryModal,
