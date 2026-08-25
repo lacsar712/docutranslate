@@ -87,8 +87,99 @@ function decodeBuffer(buffer, encoding) {
 export function useGlossary() {
     const glossaryData = ref({});
     const glossaryModalRef = ref(null);
+    const filterKeyword = ref('');
+    const lastError = ref('');
 
     const glossaryCount = computed(() => Object.keys(glossaryData.value).length);
+
+    const glossaryEntries = computed(() => {
+        return Object.entries(glossaryData.value).map(([src, dst]) => ({ src, dst }));
+    });
+
+    const filteredEntries = computed(() => {
+        const kw = filterKeyword.value.trim().toLowerCase();
+        if (!kw) return glossaryEntries.value;
+        return glossaryEntries.value.filter(e => e.src.toLowerCase().includes(kw));
+    });
+
+    const _findKeyByLower = (lowerSrc) => {
+        return Object.keys(glossaryData.value).find(k => k.toLowerCase() === lowerSrc) || null;
+    };
+
+    const setGlossaryEntry = (rawSrc, rawDst) => {
+        const src = rawSrc.trim();
+        const dst = rawDst.trim();
+        if (!src) {
+            lastError.value = 'emptySrc';
+            return false;
+        }
+        if (!dst) {
+            lastError.value = 'emptyDst';
+            return false;
+        }
+        const lowerSrc = src.toLowerCase();
+        const existingKey = _findKeyByLower(lowerSrc);
+        if (existingKey && existingKey !== src) {
+            delete glossaryData.value[existingKey];
+        }
+        glossaryData.value[src] = dst;
+        lastError.value = '';
+        return true;
+    };
+
+    const addGlossaryEntry = (src, dst) => {
+        return setGlossaryEntry(src, dst);
+    };
+
+    const updateGlossaryEntry = (oldSrc, newSrc, dst) => {
+        const trimmedNewSrc = newSrc.trim();
+        const trimmedDst = dst.trim();
+        if (!trimmedNewSrc) {
+            lastError.value = 'emptySrc';
+            return false;
+        }
+        if (!trimmedDst) {
+            lastError.value = 'emptyDst';
+            return false;
+        }
+        if (oldSrc !== trimmedNewSrc) {
+            delete glossaryData.value[oldSrc];
+        }
+        const lowerNew = trimmedNewSrc.toLowerCase();
+        const conflictKey = Object.keys(glossaryData.value).find(k => k.toLowerCase() === lowerNew);
+        if (conflictKey && conflictKey !== trimmedNewSrc) {
+            delete glossaryData.value[conflictKey];
+        }
+        glossaryData.value[trimmedNewSrc] = trimmedDst;
+        lastError.value = '';
+        return true;
+    };
+
+    const deleteGlossaryEntry = (src) => {
+        delete glossaryData.value[src];
+    };
+
+    const clearGlossaryError = () => {
+        lastError.value = '';
+    };
+
+    const exportGlossaryCsv = () => {
+        const rows = [['src', 'dst']];
+        Object.entries(glossaryData.value).forEach(([src, dst]) => {
+            rows.push([src, dst]);
+        });
+        const csv = Papa.unparse(rows);
+        const bom = '\uFEFF';
+        const blob = new Blob([bom + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'glossary.csv';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    };
 
     const handleGlossaryFiles = async (e) => {
         const files = e.target.files;
@@ -96,11 +187,9 @@ export function useGlossary() {
 
         for (const file of Array.from(files)) {
             try {
-                // 检测编码
                 const { buffer, encoding, confidence } = await detectEncoding(file);
                 console.log(`Detected encoding for ${file.name}: ${encoding} (confidence: ${confidence.toFixed(2)})`);
 
-                // 解码文件内容（TextDecoder 自动处理 BOM）
                 const text = decodeBuffer(buffer, encoding);
 
                 if (!text || !text.trim()) {
@@ -108,7 +197,6 @@ export function useGlossary() {
                     continue;
                 }
 
-                // 解析 CSV
                 const res = Papa.parse(text, {
                     header: true,
                     skipEmptyLines: true,
@@ -117,7 +205,7 @@ export function useGlossary() {
                 if (res.data) {
                     res.data.forEach(r => {
                         if (r.src && r.dst) {
-                            glossaryData.value[r.src.trim()] = r.dst.trim();
+                            setGlossaryEntry(r.src, r.dst);
                         }
                     });
                 }
@@ -144,7 +232,16 @@ export function useGlossary() {
     return {
         glossaryData,
         glossaryCount,
+        glossaryEntries,
+        filteredEntries,
+        filterKeyword,
+        lastError,
         glossaryModalRef,
+        addGlossaryEntry,
+        updateGlossaryEntry,
+        deleteGlossaryEntry,
+        exportGlossaryCsv,
+        clearGlossaryError,
         handleGlossaryFiles,
         clearGlossary,
         openGlossaryModal,
